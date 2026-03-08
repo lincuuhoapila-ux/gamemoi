@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Đổ Nước Pro</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    :root{
+      --bg1:#4a2c1a;
+      --bg2:#2a190f;
+      --glass:#ffffff;
+      --select:#ffd54f;
+      --done:#57d16b;
+      --shadow:rgba(0,0,0,.35);
+    }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:Arial, sans-serif;
+      color:#fff;
+      text-align:center;
+      background:
+        radial-gradient(circle at top, #6f4325 0%, var(--bg1) 30%, var(--bg2) 100%);
+      padding:18px 12px 40px;
+    }
+
+    h1{
+      margin:8px 0 10px;
+      font-size:40px;
+      line-height:1.1;
+    }
+
+    .topbar{
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+
+    .badge{
+      background:rgba(255,255,255,.1);
+      border:1px solid rgba(255,255,255,.15);
+      border-radius:999px;
+      padding:10px 14px;
+      font-weight:700;
+      backdrop-filter: blur(4px);
+    }
+
+    #message{
+      min-height:24px;
+      color:#ffe082;
+      font-weight:700;
+      margin-bottom:14px;
+    }
+
+    #gameWrap{
+      position:relative;
+      max-width:1100px;
+      margin:0 auto;
+      min-height:520px;
+    }
+
+    #game{
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      align-items:flex-end;
+      gap:26px 18px;
+      padding:18px 12px 40px;
+      position:relative;
+      z-index:1;
+    }
+
+    .tube-wrap{
+      width:82px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:8px;
+    }
+
+    .tube-label{
+      font-size:12px;
+      opacity:.85;
+    }
+
+    .tube{
+      width:72px;
+      height:230px;
+      position:relative;
+      border:4px solid rgba(255,255,255,.96);
+      border-top:10px solid rgba(255,255,255,.96);
+      border-radius:32px 32px 24px 24px;
+      overflow:hidden;
+      background:
+        linear-gradient(to right,
+          rgba(255,255,255,.12) 0%,
+          rgba(255,255,255,.05) 18%,
+          rgba(255,255,255,.03) 50%,
+          rgba(255,255,255,.08) 100%);
+      box-shadow:
+        inset 0 0 0 2px rgba(255,255,255,.05),
+        0 10px 18px var(--shadow);
+      display:flex;
+      flex-direction:column-reverse;
+      cursor:pointer;
+      transition:
+        transform .18s ease,
+        box-shadow .18s ease,
+        border-color .18s ease,
+        filter .18s ease;
+    }
+
+    .tube:hover{
+      transform:translateY(-4px);
+    }
+
+    .tube::before{
+      content:"";
+      position:absolute;
+      left:15px;
+      right:15px;
+      top:-3px;
+      height:16px;
+      background:rgba(255,255,255,.96);
+      border-radius:0 0 12px 12px;
+      z-index:5;
+      pointer-events:none;
+    }
+
+    .tube::after{
+      content:"";
+      position:absolute;
+      left:9px;
+      top:18px;
+      width:8px;
+      height:155px;
+      background:linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,.02));
+      border-radius:999px;
+      z-index:4;
+      pointer-events:none;
+    }
+
+    .tube.selected{
+      border-color:var(--select);
+      box-shadow:
+        0 0 0 3px rgba(255,213,79,.25),
+        0 12px 18px var(--shadow);
+      transform:translateY(-8px);
+    }
+
+    .tube.done{
+      border-color:var(--done);
+      box-shadow:
+        0 0 0 3px rgba(87,209,107,.22),
+        0 12px 18px var(--shadow);
+    }
+
+    .layer{
+      width:100%;
+      height:25%;
+      border-top:1px solid rgba(255,255,255,.14);
+      position:relative;
+    }
+
+    .layer::before{
+      content:"";
+      position:absolute;
+      top:0;
+      left:8%;
+      width:84%;
+      height:10px;
+      background:rgba(255,255,255,.18);
+      border-radius:50%;
+    }
+
+    .controls{
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:8px;
+    }
+
+    button{
+      border:none;
+      border-radius:10px;
+      padding:11px 16px;
+      font-size:15px;
+      font-weight:700;
+      cursor:pointer;
+      color:#fff;
+      background:#2f80ed;
+      transition:transform .12s ease, opacity .12s ease;
+    }
+
+    button:hover{ transform:translateY(-1px); }
+    button:active{ transform:translateY(1px); }
+    button.secondary{ background:#6b7280; }
+    button.warn{ background:#f59e0b; }
+    button.success{ background:#16a34a; }
+    button:disabled{ opacity:.5; cursor:not-allowed; }
+
+    .flying-tube{
+      position:absolute;
+      width:72px;
+      height:230px;
+      border:4px solid rgba(255,255,255,.96);
+      border-top:10px solid rgba(255,255,255,.96);
+      border-radius:32px 32px 24px 24px;
+      overflow:hidden;
+      background:
+        linear-gradient(to right,
+          rgba(255,255,255,.12) 0%,
+          rgba(255,255,255,.05) 18%,
+          rgba(255,255,255,.03) 50%,
+          rgba(255,255,255,.08) 100%);
+      display:flex;
+      flex-direction:column-reverse;
+      box-shadow:
+        inset 0 0 0 2px rgba(255,255,255,.05),
+        0 16px 26px rgba(0,0,0,.35);
+      z-index:20;
+      pointer-events:none;
+      transform-origin:50% 85%;
+    }
+
+    .flying-tube::before{
+      content:"";
+      position:absolute;
+      left:15px;
+      right:15px;
+      top:-3px;
+      height:16px;
+      background:rgba(255,255,255,.96);
+      border-radius:0 0 12px 12px;
+      z-index:5;
+    }
+
+    .flying-tube::after{
+      content:"";
+      position:absolute;
+      left:9px;
+      top:18px;
+      width:8px;
+      height:155px;
+      background:linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,.02));
+      border-radius:999px;
+      z-index:4;
+    }
+
+    .pour-stream{
+      position:absolute;
+      width:12px;
+      border-radius:999px;
+      z-index:19;
+      pointer-events:none;
+      box-shadow:0 0 10px rgba(255,255,255,.28);
+      opacity:0;
+      transform-origin: top center;
+    }
+
+    @media (max-width: 700px){
+      h1{ font-size:30px; }
+      #game{ gap:20px 12px; }
+      .tube-wrap{ width:68px; }
+      .tube, .flying-tube{
+        width:62px;
+        height:205px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Game Phượng Làm </h1>
+
+  <div class="topbar">
+    <div class="badge">Level: <span id="levelText">1</span></div>
+    <div class="badge">Bước: <span id="movesText">0</span></div>
+  </div>
+
+  <div id="message"></div>
+
+  <div id="gameWrap">
+    <div id="game"></div>
+  </div>
+
+  <div class="controls">
+    <button id="restartBtn" class="secondary">Chơi lại</button>
+    <button id="undoBtn" class="warn">Undo</button>
+    <button id="nextBtn" class="success">Màn mới</button>
+  </div>
+
+  <script>
+    const CAPACITY = 4;
+    const COLORS = [
+      "#ff3b30", "#007aff", "#ffd60a", "#34c759",
+      "#af52de", "#ff9500", "#5ac8fa", "#ff2d55"
+    ];
+
+    let level = 1;
+    let tubes = [];
+    let initialTubes = [];
+    let history = [];
+    let selectedTube = null;
+    let moves = 0;
+    let animating = false;
+
+    const gameEl = document.getElementById("game");
+    const gameWrapEl = document.getElementById("gameWrap");
+    const messageEl = document.getElementById("message");
+    const levelText = document.getElementById("levelText");
+    const movesText = document.getElementById("movesText");
+    const restartBtn = document.getElementById("restartBtn");
+    const undoBtn = document.getElementById("undoBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    function clone(x){
+      return JSON.parse(JSON.stringify(x));
+    }
+
+    function shuffle(arr){
+      const a = [...arr];
+      for(let i = a.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getConfigByLevel(lv){
+      const colorCount = Math.min(4 + Math.floor((lv - 1) / 2), 7);
+      const emptyCount = lv >= 5 ? 3 : 2;
+      return { colorCount, emptyCount };
+    }
+
+    function generateLevelData(lv){
+      const { colorCount, emptyCount } = getConfigByLevel(lv);
+
+      while(true){
+        let pool = [];
+        for(let i = 0; i < colorCount; i++){
+          for(let j = 0; j < CAPACITY; j++) pool.push(COLORS[i]);
+        }
+
+        pool = shuffle(pool);
+        const result = [];
+
+        for(let i = 0; i < colorCount; i++){
+          result.push(pool.slice(i * CAPACITY, (i + 1) * CAPACITY));
+        }
+
+        for(let i = 0; i < emptyCount; i++) result.push([]);
+
+        if(!isAlreadySolved(result) && hasAnyMove(result)) return result;
+      }
+    }
+
+    function isAlreadySolved(state){
+      return state.every(tube => {
+        if(tube.length === 0) return true;
+        return tube.length === CAPACITY && tube.every(c => c === tube[0]);
+      });
+    }
+
+    function topColor(tube){
+      return tube.length ? tube[tube.length - 1] : null;
+    }
+
+    function topCount(tube){
+      if(!tube.length) return 0;
+      const color = topColor(tube);
+      let count = 0;
+      for(let i = tube.length - 1; i >= 0; i--){
+        if(tube[i] === color) count++;
+        else break;
+      }
+      return count;
+    }
+
+    function isDoneTube(tube){
+      return tube.length === CAPACITY && tube.every(c => c === tube[0]);
+    }
+
+    function canPour(from, to, state = tubes){
+      if(from === to) return false;
+
+      const source = state[from];
+      const target = state[to];
+
+      if(!source.length) return false;
+      if(target.length >= CAPACITY) return false;
+
+      const sTop = topColor(source);
+      const tTop = topColor(target);
+
+      if(!target.length) return true;
+      return sTop === tTop;
+    }
+
+    function getMoveAmount(from, to, state = tubes){
+      if(!canPour(from, to, state)) return 0;
+      const source = state[from];
+      const target = state[to];
+      return Math.min(topCount(source), CAPACITY - target.length);
+    }
+
+    function hasAnyMove(state){
+      for(let i = 0; i < state.length; i++){
+        for(let j = 0; j < state.length; j++){
+          if(i !== j && canPour(i, j, state)) return true;
+        }
+      }
+      return false;
+    }
+
+    function checkWin(){
+      return tubes.every(tube => {
+        if(tube.length === 0) return true;
+        return isDoneTube(tube);
+      });
+    }
+
+    function render(){
+      levelText.textContent = level;
+      movesText.textContent = moves;
+      undoBtn.disabled = history.length === 0 || animating;
+
+      gameEl.innerHTML = "";
+
+      tubes.forEach((tube, index) => {
+        const wrap = document.createElement("div");
+        wrap.className = "tube-wrap";
+
+        const tubeEl = document.createElement("div");
+        tubeEl.className = "tube";
+        tubeEl.dataset.index = index;
+
+        if(selectedTube === index) tubeEl.classList.add("selected");
+        if(isDoneTube(tube)) tubeEl.classList.add("done");
+
+        tube.forEach(color => {
+          const layer = document.createElement("div");
+          layer.className = "layer";
+          layer.style.background = color;
+          tubeEl.appendChild(layer);
+        });
+
+        tubeEl.addEventListener("click", () => onTubeClick(index));
+
+        const label = document.createElement("div");
+        label.className = "tube-label";
+        label.textContent = "Chai " + (index + 1);
+
+        wrap.appendChild(tubeEl);
+        wrap.appendChild(label);
+        gameEl.appendChild(wrap);
+      });
+
+      if(checkWin()){
+        messageEl.textContent = "Bạn đã thắng! Bấm Màn mới để chơi tiếp.";
+      } else {
+        messageEl.textContent = "";
+      }
+    }
+
+    function saveHistory(){
+      history.push({
+        tubes: clone(tubes),
+        moves
+      });
+    }
+
+    function performPour(from, to){
+      const amount = getMoveAmount(from, to);
+      if(amount <= 0) return false;
+
+      for(let i = 0; i < amount; i++){
+        tubes[to].push(tubes[from].pop());
+      }
+
+      moves++;
+      return true;
+    }
+
+    function wait(ms){
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function getTubeElement(index){
+      return document.querySelector(`.tube[data-index="${index}"]`);
+    }
+
+    function createFlyingTube(rect, tubeData){
+      const wrapRect = gameWrapEl.getBoundingClientRect();
+      const flying = document.createElement("div");
+      flying.className = "flying-tube";
+      flying.style.left = (rect.left - wrapRect.left) + "px";
+      flying.style.top = (rect.top - wrapRect.top) + "px";
+
+      tubeData.forEach(color => {
+        const layer = document.createElement("div");
+        layer.className = "layer";
+        layer.style.background = color;
+        flying.appendChild(layer);
+      });
+
+      gameWrapEl.appendChild(flying);
+      return flying;
+    }
+
+    function createStream(x, y, height, color){
+      const wrapRect = gameWrapEl.getBoundingClientRect();
+      const stream = document.createElement("div");
+      stream.className = "pour-stream";
+      stream.style.left = (x - wrapRect.left) + "px";
+      stream.style.top = (y - wrapRect.top) + "px";
+      stream.style.height = height + "px";
+      stream.style.background = color;
+      gameWrapEl.appendChild(stream);
+      return stream;
+    }
+
+    async function animatePour(from, to){
+      animating = true;
+
+      const sourceEl = getTubeElement(from);
+      const targetEl = getTubeElement(to);
+
+      const sourceRect = sourceEl.getBoundingClientRect();
+      const targetRect = targetEl.getBoundingClientRect();
+
+      const sourceData = clone(tubes[from]);
+      const movingColor = topColor(tubes[from]);
+
+      const flying = createFlyingTube(sourceRect, sourceData);
+      sourceEl.style.visibility = "hidden";
+
+      const liftY = -55;
+      const targetCenterX = targetRect.left + targetRect.width / 2;
+      const sourceCenterX = sourceRect.left + sourceRect.width / 2;
+      const dx = targetCenterX - sourceCenterX;
+      const tilt = targetRect.left > sourceRect.left ? 62 : -62;
+
+      flying.animate([
+        { transform: "translate(0px, 0px) rotate(0deg)" },
+        { transform: `translate(0px, ${liftY}px) rotate(0deg)` }
+      ], {
+        duration: 180,
+        easing: "ease-out",
+        fill: "forwards"
+      });
+      await wait(180);
+
+      flying.animate([
+        { transform: `translate(0px, ${liftY}px) rotate(0deg)` },
+        { transform: `translate(${dx}px, ${liftY}px) rotate(0deg)` }
+      ], {
+        duration: 240,
+        easing: "ease-in-out",
+        fill: "forwards"
+      });
+      await wait(240);
+
+      flying.animate([
+        { transform: `translate(${dx}px, ${liftY}px) rotate(0deg)` },
+        { transform: `translate(${dx}px, ${liftY}px) rotate(${tilt}deg)` }
+      ], {
+        duration: 180,
+        easing: "ease-out",
+        fill: "forwards"
+      });
+      await wait(180);
+
+      const streamX = targetRect.left + targetRect.width / 2;
+      const streamY = sourceRect.top - 12;
+      const streamHeight = Math.max(60, targetRect.top - sourceRect.top + 110);
+      const stream = createStream(streamX - 6, streamY, streamHeight, movingColor);
+
+      stream.animate([
+        { opacity: 0, transform: "scaleY(.2)" },
+        { opacity: 1, transform: "scaleY(1)" }
+      ], {
+        duration: 120,
+        easing: "ease-out",
+        fill: "forwards"
+      });
+
+      await wait(120);
+
+      performPour(from, to);
+      render();
+
+      await wait(140);
+
+      stream.animate([
+        { opacity: 1, transform: "scaleY(1)" },
+        { opacity: 0, transform: "scaleY(.2)" }
+      ], {
+        duration: 120,
+        easing: "ease-in",
+        fill: "forwards"
+      });
+      await wait(120);
+      stream.remove();
+
+      flying.animate([
+        { transform: `translate(${dx}px, ${liftY}px) rotate(${tilt}deg)` },
+        { transform: `translate(${dx}px, ${liftY}px) rotate(0deg)` }
+      ], {
+        duration: 160,
+        easing: "ease-out",
+        fill: "forwards"
+      });
+      await wait(160);
+
+      flying.animate([
+        { transform: `translate(${dx}px, ${liftY}px) rotate(0deg)` },
+        { transform: "translate(0px, 0px) rotate(0deg)" }
+      ], {
+        duration: 250,
+        easing: "ease-in-out",
+        fill: "forwards"
+      });
+      await wait(250);
+
+      flying.remove();
+      sourceEl.style.visibility = "";
+
+      animating = false;
+      render();
+
+      if(checkWin()){
+        messageEl.textContent = "Bạn đã thắng! Bấm Màn mới để chơi tiếp.";
+      }
+    }
+
+    async function onTubeClick(index){
+      if(animating || checkWin()) return;
+
+      if(selectedTube === null){
+        if(!tubes[index].length) return;
+        selectedTube = index;
+        render();
+        return;
+      }
+
+      if(selectedTube === index){
+        selectedTube = null;
+        render();
+        return;
+      }
+
+      if(!canPour(selectedTube, index)){
+        if(tubes[index].length){
+          selectedTube = index;
+        } else {
+          selectedTube = null;
+        }
+        render();
+        return;
+      }
+
+      saveHistory();
+      const from = selectedTube;
+      selectedTube = null;
+      render();
+      await animatePour(from, index);
+    }
+
+    function restartLevel(){
+      if(animating) return;
+      tubes = clone(initialTubes);
+      history = [];
+      selectedTube = null;
+      moves = 0;
+      render();
+    }
+
+    function newLevel(){
+      if(animating) return;
+      initialTubes = generateLevelData(level);
+      tubes = clone(initialTubes);
+      history = [];
+      selectedTube = null;
+      moves = 0;
+      render();
+    }
+
+    function nextLevel(){
+      if(animating) return;
+      level++;
+      newLevel();
+    }
+
+    function undoMove(){
+      if(animating || history.length === 0) return;
+      const prev = history.pop();
+      tubes = clone(prev.tubes);
+      moves = prev.moves;
+      selectedTube = null;
+      render();
+    }
+
+    restartBtn.addEventListener("click", restartLevel);
+    nextBtn.addEventListener("click", nextLevel);
+    undoBtn.addEventListener("click", undoMove);
+
+    newLevel();
+  </script>
+</body>
+</html>
